@@ -2,21 +2,21 @@
 
 An evidence-preserving toolkit for correlating Microsoft Entra and Microsoft 365 audit records.
 
-> **Status:** Early MVP. The current release operates on exported evidence and does not authenticate
-> to a tenant or change tenant configuration.
+> **Status:** Phase 2 operates on exported evidence. It does not authenticate to a tenant or
+> change tenant configuration.
 
-## First working slice
+## Capabilities
 
-The toolkit currently:
+- Preserves source evidence byte-for-byte in a case package.
+- Records SHA-256, size, original name, source, case ID, analyst, UTC creation time, and tool version.
+- Normalizes common Entra sign-in and Unified Audit Log fields.
+- Parses nested Entra directory audit actors, targets, correlation IDs, and modified properties.
+- Correlates session IDs, token identifiers, devices, users, and IP addresses.
+- Produces chronological JSON, CSV, and standalone HTML timelines.
+- Stores observed timeline events separately from analytical findings.
+- Keeps commercial, GCC, and GCCH endpoints in explicit profiles.
 
-- normalizes common Entra sign-in and Unified Audit Log field names;
-- retains each complete source record;
-- creates stable SHA-256 hashes of canonical JSON records;
-- correlates session IDs, unique token identifiers, device IDs, users, and IP addresses;
-- emits deterministic findings that link back to source record IDs;
-- keeps Microsoft commercial, GCC, and GCCH endpoints in explicit configuration profiles.
-
-A finding is an investigative lead, not proof of compromise. Analysts must validate it against the
+A finding is an investigative lead, not proof of compromise. Validate it against the preserved
 raw evidence and the behavior of the originating Microsoft service.
 
 ## Quick start
@@ -28,22 +28,48 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e ".[dev]"
 pytest
-m365ir evidence.json --source entra_signin
 ```
 
-The input may be a JSON array or JSON Lines file. Do not commit production evidence, secrets,
-access tokens, tenant identifiers, or personal data. The `evidence/` and `reports/` paths are
-ignored by Git.
+Create a case from one or more JSON-array or JSON-Lines exports:
+
+```bash
+m365ir build-case \
+  --case-id CASE-2026-001 \
+  --analyst "Erica Zelickowski" \
+  --output reports \
+  --input entra_signin=exports/signins.json \
+  --input entra_audit=exports/directory-audits.json \
+  --input ual=exports/ual.jsonl
+```
+
+The resulting package contains:
+
+```text
+reports/CASE-2026-001/
+  manifest.json
+  evidence/
+  reports/findings.json
+  reports/timeline.csv
+  reports/timeline.html
+  reports/timeline.json
+```
+
+For a quick correlation of one export:
+
+```bash
+m365ir correlate exports/signins.json --source entra_signin
+```
+
+Do not commit production evidence, secrets, access tokens, tenant identifiers, or personal data.
+The `evidence/` and `reports/` paths are ignored by Git.
 
 ## Roadmap
 
-1. Expand source-specific normalization fixtures.
-2. Add a versioned evidence manifest and chain-of-custody export.
-3. Add bounded, read-only Entra sign-in collection.
-4. Add Unified Audit Log and Exchange message-trace collectors.
-5. Add investigation timelines and fact/conclusion-separated reports.
-6. Add DLP, Defender for Cloud Apps, and Defender incident sources.
-7. Validate feature and endpoint differences for commercial, GCC, and GCCH.
+1. Expand source-specific normalization fixtures and detection rules.
+2. Add bounded, read-only Entra sign-in and directory-audit collection.
+3. Add Unified Audit Log and Exchange message-trace collectors.
+4. Add Microsoft Graph activity, risk, and Defender sources.
+5. Validate feature and endpoint differences for commercial, GCC, and GCCH.
 
 See [architecture](docs/architecture.md) for trust boundaries and design constraints.
 
