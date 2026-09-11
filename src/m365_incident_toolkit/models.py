@@ -28,6 +28,11 @@ class Event:
     application: str | None = None
     resource: str | None = None
     record_id: str | None = None
+    correlation_id: str | None = None
+    actor_type: str | None = None
+    result: str | None = None
+    target_ids: tuple[str, ...] = ()
+    modified_properties: tuple[dict[str, Any], ...] = ()
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -41,4 +46,3 @@ class Finding:
     severity: str
     event_ids: tuple[str, ...]
     explanation: str
-
